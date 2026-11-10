@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа по ПКГ — Вариант 7</title>
+    <link rel="stylesheet" href="src/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="app-header">
+        </header>
+
+        <main class="main-content">
+            <!-- Панель управления -->
+            <aside class="sidebar">
+                <section class="panel">
+                    <h3>1. Загрузка файла</h3>
+                    <div class="control-group">
+                        <label for="fileInput">Выберите файл (PNG, JPEG):</label>
+                        <input type="file" id="fileInput" accept=".png, .jpg, .jpeg, image/png, image/jpeg">
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h3>2. Выбор алгоритма</h3>
+                    
+                    <div class="control-group">
+                        <label><b>Стратегия краев (Edge Padding):</b></label>
+                        <select id="edgeStrategy">
+                            <option value="clamp">Clamp (Дублирование)</option>
+                            <option value="reflect">Reflect (Зеркалирование)</option>
+                        </select>
+                    </div>
+
+                    <hr>
+
+                    <div class="control-group">
+                        <label><b>Группа алгоритмов:</b></label>
+                        <select id="algoGroup">
+                            <option value="blur">Низкочастотные фильтры</option>
+                            <option value="global_thresh">Глобальная пороговая обработка</option>
+                            <option value="adaptive_thresh">Адаптивная пороговая обработка</option>
+                        </select>
+                    </div>
+
+                    <!-- Динамические параметры -->
+                    <div id="blurParams" class="algo-params">
+                        <label for="filterType">Тип фильтра:</label>
+                        <select id="filterType">
+                            <option value="box">Бокс-фильтр (Box Blur / Mean)</option>
+                            <option value="gaussian">Фильтр Гаусса (Separable Gaussian)</option>
+                        </select>
+
+                        <label for="kernelRadius">Радиус ядра (R): <span id="radiusVal">2</span> (Размер: <span id="kernelSizeVal">5x5</span>)</label>
+                        <input type="range" id="kernelRadius" min="1" max="10" value="2" step="1">
+
+                        <label for="gaussSigma">Sigma (Гаусс): <span id="sigmaVal">1.5</span></label>
+                        <input type="range" id="gaussSigma" min="0.5" max="5.0" value="1.5" step="0.1">
+                    </div>
+
+                    <div id="globalThreshParams" class="algo-params hidden">
+                        <label for="globalMethod">Метод порога:</label>
+                        <select id="globalMethod">
+                            <option value="otsu">Метод Оцу (Otsu's Method - Авто)</option>
+                            <option value="manual">Фиксированный порог (Manual T)</option>
+                        </select>
+
+                        <div id="manualThreshGroup">
+                            <label for="manualThreshold">Порог (T): <span id="manualThreshVal">128</span></label>
+                            <input type="range" id="manualThreshold" min="0" max="255" value="128">
+                        </div>
+                    </div>
+
+                    <div id="adaptiveThreshParams" class="algo-params hidden">
+                        <label for="adaptiveMethod">Алгоритм:</label>
+                        <select id="adaptiveMethod">
+                            <option value="sauvola">Метод Сауволы (Sauvola + SAT O(1))</option>
+                            <option value="mean">Адаптивное среднее (Adaptive Mean + SAT)</option>
+                        </select>
+
+                        <label for="adaptWindow">Радиус окна (R): <span id="adaptWindowVal">15</span></label>
+                        <input type="range" id="adaptWindow" min="3" max="50" value="15" step="1">
+
+                        <label for="sauvolaK">Параметр k (Саувола): <span id="sauvolaKVal">0.2</span></label>
+                        <input type="range" id="sauvolaK" min="0.05" max="0.5" value="0.2" step="0.01">
+
+                        <label for="adaptC">Константа C (Среднее): <span id="adaptCVal">5</span></label>
+                        <input type="range" id="adaptC" min="-20" max="20" value="5" step="1">
+                    </div>
+
+                    <button id="btnProcess" class="btn btn-primary">Выполнить обработку</button>
+                </section>
+
+                <section class="panel">
+                    <h3>3. Индикация и прогресс</h3>
+                    <div class="progress-bar-wrapper">
+                        <div id="progressBar" class="progress-bar"></div>
+                    </div>
+                    <div id="statusText" class="status-text">Загрузите изображение для начала</div>
+                </section>
+            </aside>
+
+            <!-- Центральная рабочая область -->
+            <section class="workspace">
+                <div class="views-container">
+                    <div class="view-box">
+                        <h4>Исходное изображение (До)</h4>
+                        <div class="canvas-wrapper">
+                            <canvas id="canvasSrc"></canvas>
+                        </div>
+                    </div>
+                    <div class="view-box">
+                        <h4>Результат (После)</h4>
+                        <div class="canvas-wrapper">
+                            <canvas id="canvasDst"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Анализ гистограмм -->
+                <div class="histogram-container">
+                    <div class="histo-box">
+                        <h4>Гистограмма (До)</h4>
+                        <canvas id="histoSrc" width="600" height="220"></canvas>
+                        <div id="statsSrc" class="stats-box"></div>
+                    </div>
+                    <div class="histo-box">
+                        <h4>Гистограмма (После)</h4>
+                        <canvas id="histoDst" width="600" height="220"></canvas>
+                        <div id="statsDst" class="stats-box"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Подключение скриптов из папки src/js/ -->
+    <script src="src/js/image_buffer.js"></script>
+    <script src="src/js/processing.js"></script>
+    <script src="src/js/app.js"></script>
+</body>
+</html>
