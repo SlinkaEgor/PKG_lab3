@@ -1,24 +1,9 @@
-/**
- * Слой 3: Processing Layer (Algorithms)
- * Математические чистые функции фильтрации, сегментации и оптимизированные
- * алгоритмы пороговой обработки на базе Интегрального Изображения (SAT).
- */
-
 class ImageProcessing {
 
-    // ==========================================
-    // 1. ИНТЕГРАЛЬНОЕ ИЗОБРАЖЕНИЕ (SAT)
-    // ==========================================
-
-    /**
-     * Вычисление интегрального изображения (Summed-Area Table) и интеграла квадратов.
-     * Сложность: O(W * H). Позволяет за O(1) считать сумму и сумму квадратов в окне.
-     */
     static computeSAT(srcBuffer) {
         const w = srcBuffer.width;
         const h = srcBuffer.height;
         
-        // Используем Float64Array во избежание переполнения
         const sat = new Float64Array(w * h);
         const satSq = new Float64Array(w * h);
 
@@ -40,9 +25,6 @@ class ImageProcessing {
         return { sat, satSq, width: w, height: h };
     }
 
-    /**
-     * Получение суммы значений в прямоугольном окне [x1, y1] - [x2, y2] за O(1)
-     */
     static getRectSum(sat, w, x1, y1, x2, y2) {
         const A = (x1 > 0 && y1 > 0) ? sat[(y1 - 1) * w + (x1 - 1)] : 0;
         const B = (y1 > 0) ? sat[(y1 - 1) * w + x2] : 0;
@@ -51,15 +33,6 @@ class ImageProcessing {
         return D - B - C + A;
     }
 
-    // ==========================================
-    // 2. НИЗКОЧАСТОТНЫЕ СГЛАЖИВАЮЩИЕ ФИЛЬТРЫ
-    // ==========================================
-
-    /**
-     * Разделяемый Бокс-Фильтр (Box Blur)
-     * Свертка 2D реализована как 2 одномерных прохода: H-проход и V-проход.
-     * Сложность O(K * N^2) вместо O(K^2 * N^2)
-     */
     static boxBlur(srcBuffer, radius, edgeStrategy = 'clamp', onProgress = null) {
         const w = srcBuffer.width;
         const h = srcBuffer.height;
@@ -67,7 +40,6 @@ class ImageProcessing {
         const tempBuffer = new PixelBuffer(w, h);
         const dstBuffer = new PixelBuffer(w, h);
 
-        // Проход 1: По горизонтальным строкам
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 let rSum = 0, gSum = 0, bSum = 0;
@@ -82,7 +54,6 @@ class ImageProcessing {
             if (onProgress && y % 10 === 0) onProgress(0.5 * (y / h));
         }
 
-        // Проход 2: По вертикальным столбцам
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 let rSum = 0, gSum = 0, bSum = 0;
@@ -100,14 +71,10 @@ class ImageProcessing {
         return dstBuffer;
     }
 
-    /**
-     * Разделяемый Фильтр Гаусса (Separable Gaussian Blur)
-     */
     static gaussianBlur(srcBuffer, radius, sigma, edgeStrategy = 'clamp', onProgress = null) {
         const w = srcBuffer.width;
         const h = srcBuffer.height;
 
-        // Генерация 1D ядра Гаусса
         const kSize = radius * 2 + 1;
         const kernel = new Float32Array(kSize);
         let kernelSum = 0;
@@ -116,7 +83,6 @@ class ImageProcessing {
             kernel[i + radius] = val;
             kernelSum += val;
         }
-        // Нормировка ядра
         for (let i = 0; i < kSize; i++) {
             kernel[i] /= kernelSum;
         }
@@ -124,7 +90,6 @@ class ImageProcessing {
         const tempBuffer = new PixelBuffer(w, h);
         const dstBuffer = new PixelBuffer(w, h);
 
-        // Горизонтальный проход
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 let rAcc = 0, gAcc = 0, bAcc = 0;
@@ -140,7 +105,6 @@ class ImageProcessing {
             if (onProgress && y % 10 === 0) onProgress(0.5 * (y / h));
         }
 
-        // Вертикальный проход
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 let rAcc = 0, gAcc = 0, bAcc = 0;
@@ -159,13 +123,6 @@ class ImageProcessing {
         return dstBuffer;
     }
 
-    // ==========================================
-    // 3. ГЛОБАЛЬНАЯ ПОРОГОВАЯ ОБРАБОТКА
-    // ==========================================
-
-    /**
-     * Пороговая обработка по фиксированному порогу T
-     */
     static manualThreshold(srcBuffer, threshold) {
         const dst = new PixelBuffer(srcBuffer.width, srcBuffer.height);
         for (let y = 0; y < srcBuffer.height; y++) {
@@ -178,14 +135,10 @@ class ImageProcessing {
         return dst;
     }
 
-    /**
-     * Алгоритм Оцу (Otsu's Method) с максимизацией межклассовой дисперсии
-     */
     static otsuThreshold(srcBuffer) {
         const histo = new Int32Array(256);
         const totalPixels = srcBuffer.width * srcBuffer.height;
 
-        // Построение гистограммы яркости
         for (let y = 0; y < srcBuffer.height; y++) {
             for (let x = 0; x < srcBuffer.width; x++) {
                 histo[srcBuffer.getGray(x, y)]++;
@@ -214,7 +167,6 @@ class ImageProcessing {
             const meanBackground = sumBackground / weightBackground;
             const meanForeground = (sumAll - sumBackground) / weightForeground;
 
-            // Формула межклассовой дисперсии sigma_B^2
             const varianceBetween = weightBackground * weightForeground * 
                 Math.pow(meanBackground - meanForeground, 2);
 
@@ -224,20 +176,11 @@ class ImageProcessing {
             }
         }
 
-        // Применяем оптимальный порог
         const dst = this.manualThreshold(srcBuffer, bestThreshold);
-        dst.otsuT = bestThreshold; // сохраняем для вывода статистики
+        dst.otsuT = bestThreshold;
         return dst;
     }
 
-    // ==========================================
-    // 4. АДАПТИВНАЯ ПОРОГОВАЯ ОБРАБОТКА (ОПТИМИЗАЦИЯ С SAT)
-    // ==========================================
-
-    /**
-     * Адаптивный метод Сауволы (Sauvola) с O(1) вычислением через SAT.
-     * T = mean * [ 1 + k * (std / R_dyn - 1) ]
-     */
     static sauvolaThreshold(srcBuffer, windowRadius, k = 0.2, R_dyn = 128, onProgress = null) {
         const w = srcBuffer.width;
         const h = srcBuffer.height;
@@ -260,7 +203,6 @@ class ImageProcessing {
                 const variance = Math.max(0, (sumSq / count) - (mean * mean));
                 const std = Math.sqrt(variance);
 
-                // Формула Сауволы
                 const threshold = mean * (1.0 + k * (std / R_dyn - 1.0));
                 const currentPixel = srcBuffer.getGray(x, y);
 
@@ -272,9 +214,6 @@ class ImageProcessing {
         return dst;
     }
 
-    /**
-     * Адаптивное среднее (Adaptive Mean) через SAT: T = LocalMean - C
-     */
     static adaptiveMeanThreshold(srcBuffer, windowRadius, C = 5, onProgress = null) {
         const w = srcBuffer.width;
         const h = srcBuffer.height;
@@ -302,10 +241,6 @@ class ImageProcessing {
         }
         return dst;
     }
-
-    // ==========================================
-    // 5. ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ (ГИСТОГРАММА И СТАТИСТИКА)
-    // ==========================================
 
     static computeStatsAndHisto(buffer) {
         const histo = new Int32Array(256);

@@ -1,11 +1,4 @@
-/**
- * Слой 1: Presentation Layer (UI & Application Controller)
- * Управляет событиями пользовательского интерфейса, синхронизирует элементы ввода,
- * осуществляет отрисовку Canvas и статистических гистограмм.
- */
-
 document.addEventListener('DOMContentLoaded', () => {
-    // Canvas элементы
     const canvasSrc = document.getElementById('canvasSrc');
     const canvasDst = document.getElementById('canvasDst');
     const ctxSrc = canvasSrc.getContext('2d');
@@ -14,17 +7,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const histoSrc = document.getElementById('histoSrc');
     const histoDst = document.getElementById('histoDst');
 
-    // Элементы UI управления
     const fileInput = document.getElementById('fileInput');
     const edgeStrategy = document.getElementById('edgeStrategy');
     const algoGroup = document.getElementById('algoGroup');
 
-    // Контейнеры параметров
     const blurParams = document.getElementById('blurParams');
     const globalThreshParams = document.getElementById('globalThreshParams');
     const adaptiveThreshParams = document.getElementById('adaptiveThreshParams');
 
-    // Индикаторы и регуляторы
     const kernelRadius = document.getElementById('kernelRadius');
     const radiusVal = document.getElementById('radiusVal');
     const kernelSizeVal = document.getElementById('kernelSizeVal');
@@ -50,11 +40,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const statsSrc = document.getElementById('statsSrc');
     const statsDst = document.getElementById('statsDst');
 
-    // Текущие активные буферы
     let sourceBuffer = null;
     let processedBuffer = null;
-
-    // =============== РЕГИСТРАЦИЯ СОБЫТИЙ UI ===============
 
     function updateParamVisibility() {
         blurParams.classList.add('hidden');
@@ -79,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
     globalMethod.addEventListener('change', updateParamVisibility);
     updateParamVisibility();
 
-    // Связка слайдеров с текстовыми индикаторами
     kernelRadius.addEventListener('input', () => {
         radiusVal.textContent = kernelRadius.value;
         const size = parseInt(kernelRadius.value) * 2 + 1;
@@ -91,7 +77,6 @@ document.addEventListener('DOMContentLoaded', () => {
     sauvolaK.addEventListener('input', () => sauvolaKVal.textContent = sauvolaK.value);
     adaptC.addEventListener('input', () => adaptCVal.textContent = adaptC.value);
 
-    // Загрузка пользовательского файла с валидацией расширения (.png, .jpg, .jpeg)
     fileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -115,8 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnProcess.addEventListener('click', runProcessing);
 
-    // =============== ФУНКЦИИ ОБРАБОТКИ И ОТРИСОВКИ ===============
-
     function loadImageToApp(img) {
         canvasSrc.width = img.width;
         canvasSrc.height = img.height;
@@ -129,7 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
         sourceBuffer = new PixelBuffer(img.width, img.height, imgData.data);
         processedBuffer = null;
 
-        // Очищаем правую область до обработки
         ctxDst.clearRect(0, 0, canvasDst.width, canvasDst.height);
         const ctxHistoDst = histoDst.getContext('2d');
         ctxHistoDst.fillStyle = "#ffffff";
@@ -205,9 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.putImageData(imgData, 0, 0);
     }
 
-    /**
-     * Отрисовка гистограммы в графитовом стиле (#555555) без рамки и центральной линии.
-     */
     function updateHistoAndStats(buffer, histoCanvas, statsEl) {
         if (!buffer) return;
 
@@ -224,7 +203,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const plotWidth = width - paddingX * 2;
         const plotHeight = height - paddingBottom - paddingTop;
 
-        // Очистка фона
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, width, height);
 
@@ -234,7 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (maxCount === 0) maxCount = 1;
 
-        // Графитовый цвет столбцов
         ctx.fillStyle = "#555555";
 
         const barWidth = (plotWidth - 2) / 256;
@@ -249,7 +226,6 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillRect(x, y, Math.max(1, barWidth), barHeight);
         }
 
-        // Нижняя горизонтальная ось X
         ctx.strokeStyle = "#a0aec0";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -257,7 +233,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.lineTo(paddingX + plotWidth, paddingTop + plotHeight);
         ctx.stroke();
 
-        // Подписи под осью
         ctx.fillStyle = "#4a5568";
         ctx.font = "18px sans-serif";
         ctx.textAlign = "center";
@@ -266,7 +241,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.fillText("128", paddingX + plotWidth / 2, height - 10);
         ctx.fillText("255", paddingX + plotWidth, height - 10);
 
-        // Статистика
         if (statsEl) {
             statsEl.innerHTML = `Min: <b>${minVal}</b> | Max: <b>${maxVal}</b><br>Mean: <b>${mean.toFixed(1)}</b> | σ: <b>${stdDev.toFixed(1)}</b>`;
         }
